@@ -22,7 +22,7 @@ export async function dispatchNewPost(payload: NewPostPayload): Promise<void> {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${GITHUB_TOKEN}`,
       'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'jarvis-build-log',
+      'User-Agent': 'malis-build-log',
     },
     body: JSON.stringify({ event_type: 'new-post', client_payload: payload }),
   });

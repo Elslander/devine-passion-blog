@@ -9,32 +9,21 @@ import { formatDate, getAllTags, getSortedPosts, logNumber } from '../lib/posts'
 const posts = await getSortedPosts();
 const tags = getAllTags(posts);
 const latest = posts[0];
-const first = posts.at(-1);
-const DAY = 24 * 60 * 60 * 1000;
-const daysActive = first ? Math.max(1, Math.round((Date.now() - first.data.date.getTime()) / DAY) + 1) : 0;
 ---
 
 <BaseLayout>
   <section class="hero">
     <div class="hero__text">
-      <p class="eyebrow">Passion project · Creative development</p>
-      <h1 class="hero__title">
-        <span class="glitch" data-text={SITE.shortTitle}>{SITE.shortTitle}</span>
-      </h1>
       <p class="hero__tagline">{SITE.tagline}</p>
+      <h1 class="hero__title">{SITE.shortTitle}</h1>
       <p class="hero__intro">
-        A build log of my attempt to create a personal AI assistant, one experiment at a time. Every entry
-        below is a progress report: what I built, what broke, and what's next.
+        A build log for M.A.L.I.S, my attempt at a personal assistant in the spirit of JARVIS. It might end up only a
+        little intelligent. Every entry is a progress report: what I built, what broke and what's next.
       </p>
-
       <dl class="stats">
         <div class="stat">
-          <dt>Log entries</dt>
+          <dt>Logs</dt>
           <dd>{String(posts.length).padStart(3, '0')}</dd>
-        </div>
-        <div class="stat">
-          <dt>Days active</dt>
-          <dd>{String(daysActive).padStart(3, '0')}</dd>
         </div>
         <div class="stat">
           <dt>Last update</dt>
@@ -42,8 +31,8 @@ const daysActive = first ? Math.max(1, Math.round((Date.now() - first.data.date.
         </div>
       </dl>
     </div>
-    <div class="hero__visual">
-      <HudRings sublabel={latest ? `LOG ${logNumber(posts, latest)}` : 'STANDBY'} />
+    <div class="hero__rings">
+      <HudRings />
     </div>
   </section>
 
@@ -61,7 +50,7 @@ const daysActive = first ? Math.max(1, Math.round((Date.now() - first.data.date.
         <button type="button" class="chip" data-tag="" aria-pressed="true">All</button>
         {tags.map(({ tag, count }) => (
           <button type="button" class="chip" data-tag={tag} aria-pressed="false">
-            #{tag} <span class="chip__count">{count}</span>
+            {tag} <span class="chip__count">{count}</span>
           </button>
         ))}
       </div>

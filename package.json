@@ -1,5 +1,5 @@
 {
-  "name": "jarvis-build-log",
+  "name": "malis-build-log",
   "type": "module",
   "version": "0.1.0",
   "private": true,
@@ -13,9 +13,9 @@
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.5",
     "@astrojs/vercel": "^11.0.16",
-    "@fontsource/jetbrains-mono": "^5.2.5",
-    "@fontsource/orbitron": "^5.2.5",
-    "@fontsource/rajdhani": "^5.2.5",
+    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/inter-tight": "^5.3.1",
+    "@fontsource/young-serif": "^5.3.1",
     "astro": "^7.4.2"
   },
   "engines": {

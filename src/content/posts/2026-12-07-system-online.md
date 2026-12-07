@@ -6,7 +6,7 @@ status: online
 tags: ["meta", "planning"]
 ---
 
-Good evening. This is the first entry in the build log for my passion project: building my own **JARVIS**, a personal AI assistant inspired by the one in *Iron Man*.
+Good evening. This is the first entry in the build log for my passion project: **M.A.L.I.S**, short for *Maybe A Little Intelligent System*. It's my own take on JARVIS, the AI assistant from *Iron Man*. Whether it ends up very intelligent or only a little is what this log will find out.
 
 ## What to expect here
 

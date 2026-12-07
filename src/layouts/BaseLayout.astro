@@ -1,10 +1,10 @@
 ---
-import '@fontsource/orbitron/500.css';
-import '@fontsource/orbitron/700.css';
-import '@fontsource/rajdhani/400.css';
-import '@fontsource/rajdhani/500.css';
-import '@fontsource/rajdhani/600.css';
-import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/inter-tight/400.css';
+import '@fontsource/inter-tight/500.css';
+import '@fontsource/inter-tight/600.css';
+import '@fontsource/young-serif/400.css';
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
 import '../styles/global.css';
 import { SITE } from '../site';
 
@@ -29,7 +29,7 @@ const navItems = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#02070d" />
+    <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="description" content={description} />
     <meta property="og:title" content={pageTitle} />
@@ -37,7 +37,6 @@ const navItems = [
     <title>{pageTitle}</title>
   </head>
   <body>
-    <div class="backdrop" aria-hidden="true"></div>
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -73,6 +72,7 @@ const navItems = [
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <span>© {new Date().getFullYear()} {SITE.author}</span>
+        <span>{SITE.school}</span>
         <span class="site-footer__status">All systems nominal</span>
       </div>
     </footer>

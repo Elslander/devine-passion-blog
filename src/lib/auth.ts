@@ -3,7 +3,7 @@ import type { AstroCookies } from 'astro';
 import { SESSION_SECRET } from 'astro:env/server';
 import { getPasswordHash, isAuthConfigured } from './config';
 
-export const SESSION_COOKIE = 'jarvis_session';
+export const SESSION_COOKIE = 'malis_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 
 function verifyPassword(password: string, stored: string): boolean {

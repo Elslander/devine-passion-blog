@@ -1,13 +1,14 @@
 /** Site-wide settings. Change these to make the blog your own. */
 export const SITE = {
-  title: 'J.A.R.V.I.S. Build Log',
-  shortTitle: 'J.A.R.V.I.S.',
+  title: 'M.A.L.I.S Build Log',
+  shortTitle: 'M.A.L.I.S',
   author: 'Kjell Elslander',
-  description: 'Progress logs from building my own JARVIS: a personal AI assistant.',
-  tagline: 'Just A Rather Very Intelligent System',
+  school: 'Devine 2026',
+  description: 'Progress logs from building M.A.L.I.S: Maybe A Little Intelligent System, my own take on JARVIS.',
+  tagline: 'Maybe A Little Intelligent System',
 };
 
-/** Status light shown on each log entry. Keep in sync with .github/scripts/create-post.mjs. */
+/** Status shown on each log entry. Keep in sync with .github/scripts/create-post.mjs. */
 export const STATUSES = ['online', 'in-progress', 'blocked', 'milestone'] as const;
 
 export const STATUS_LABELS: Record<(typeof STATUSES)[number], string> = {

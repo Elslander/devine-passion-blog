@@ -1,6 +1,6 @@
-# J.A.R.V.I.S. Build Log
+# M.A.L.I.S Build Log
 
-A JARVIS-styled Astro blog for posting progress on my passion project. Posts are Markdown files in `src/content/posts`. You can publish from the live site at `/admin`: that triggers a GitHub Action which commits the new Markdown file, and the push makes Vercel redeploy.
+An Astro blog for posting progress on M.A.L.I.S (Maybe A Little Intelligent System), my passion project. Posts are Markdown files in `src/content/posts`. You can publish from the live site at `/admin`: that triggers a GitHub Action which commits the new Markdown file, and the push makes Vercel redeploy.
 
 ## Development
 
@@ -59,6 +59,6 @@ If something is missing, `/admin` shows what to fix. Failed publishes show up un
 
 ## Customising
 
-- Title, author, tagline: `src/site.ts`
+- Title, author, school, tagline: `src/site.ts`
 - Colours and fonts: the variables at the top of `src/styles/global.css`
-- The animated reactor: `src/components/HudRings.astro`
+- The animated rings: `src/components/HudRings.astro`
