@@ -920,32 +920,6 @@ select.input {
 .form__status[data-kind='success'] { color: var(--green); }
 .form__status[data-kind='error'] { color: var(--red); }
 
-.editor {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-.editor__preview {
-  min-width: 0;
-  max-height: 40rem;
-  overflow-y: auto;
-  padding: 1.25rem 1.5rem;
-  border: 1px dashed var(--line-strong);
-  background: rgba(0, 20, 30, 0.4);
-}
-.editor__title {
-  margin: 0 0 1rem;
-  font-size: 1.6rem;
-}
-.editor__title:empty {
-  display: none;
-}
-.editor__status {
-  margin: 0 0 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-}
-
 .login {
   max-width: 440px;
   margin: 3rem auto;
@@ -1029,9 +1003,6 @@ select.input {
 /* ----- Responsive --------------------------------------------------------- */
 
 @media (max-width: 900px) {
-  .editor {
-    grid-template-columns: 1fr;
-  }
   .field-row {
     grid-template-columns: 1fr 1fr;
   }

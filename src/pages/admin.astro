@@ -17,7 +17,7 @@ const existingTags = loggedIn ? getAllTags(await getSortedPosts()).map(({ tag })
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
-<BaseLayout title={loggedIn ? 'New log entry' : 'Authenticate'} wide={loggedIn}>
+<BaseLayout title={loggedIn ? 'New log entry' : 'Authenticate'}>
   {configProblems.length > 0 && (
     <div class="alert alert--warning" role="alert">
       <strong>Publishing isn't set up correctly.</strong>
@@ -79,19 +79,10 @@ Astro.response.headers.set('Cache-Control', 'no-store');
             </datalist>
           </label>
         </div>
-        <div class="field">
-          <label for="post-body">Content <em class="muted">(Markdown, preview on the right)</em></label>
-          <div class="editor">
-            <textarea id="post-body" class="input textarea editor__input" name="body" rows="18" required></textarea>
-            <div class="editor__preview" aria-label="Preview" aria-live="off">
-              <p class="editor__status muted" id="preview-status" hidden></p>
-              <h1 class="editor__title" id="preview-title"></h1>
-              <div class="prose" id="preview-body">
-                <p class="muted">Start writing to see a preview.</p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <label class="field">
+          <span>Content <em class="muted">(Markdown)</em></span>
+          <textarea class="input textarea" name="body" rows="18" required></textarea>
+        </label>
         <div class="form__actions">
           <button type="submit" class="button">Publish</button>
           <p id="form-status" class="form__status" role="status" aria-live="polite"></p>
@@ -102,7 +93,6 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 </BaseLayout>
 
 <script>
-  import { initPostForm, initPreview } from '../scripts/admin';
+  import { initPostForm } from '../scripts/admin';
   initPostForm();
-  initPreview();
 </script>
