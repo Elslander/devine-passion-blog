@@ -1,0 +1,46 @@
+name: New post
+
+# Triggered by the blog's /api/posts endpoint via the GitHub API:
+# POST /repos/{owner}/{repo}/dispatches  { "event_type": "new-post", "client_payload": { ... } }
+on:
+  repository_dispatch:
+    types: [new-post]
+
+permissions:
+  contents: write
+
+# Process submissions one at a time so two posts never race on the push.
+concurrency:
+  group: new-post
+  cancel-in-progress: false
+
+jobs:
+  create-post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Write Markdown file
+        id: post
+        run: node .github/scripts/create-post.mjs
+
+      - name: Commit and push
+        env:
+          POST_FILE: ${{ steps.post.outputs.file }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$POST_FILE"
+          git commit -F "$RUNNER_TEMP/commit-message.txt"
+          # Retry in case something else was pushed to main in the meantime.
+          for attempt in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1
