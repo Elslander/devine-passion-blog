@@ -1,0 +1,174 @@
+---
+/**
+ * The animated "arc reactor" HUD shown on the home page. Pure SVG + CSS, no JS.
+ * Each rotating group contains an invisible full circle so its bounding box is
+ * centred, which keeps `transform-origin: center` exact.
+ */
+interface Props {
+  label?: string;
+  sublabel?: string;
+}
+const { label = 'J.A.R.V.I.S.', sublabel = 'ONLINE' } = Astro.props;
+
+const polar = (r: number, deg: number) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [+(r * Math.cos(a)).toFixed(2), +(r * Math.sin(a)).toFixed(2)];
+};
+const arc = (r: number, from: number, to: number) => {
+  const [x1, y1] = polar(r, from);
+  const [x2, y2] = polar(r, to);
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+};
+
+const ticks = Array.from({ length: 120 }, (_, i) => {
+  const long = i % 10 === 0;
+  const [x1, y1] = polar(long ? 176 : 182, i * 3);
+  const [x2, y2] = polar(190, i * 3);
+  return { x1, y1, x2, y2, long };
+});
+
+const segments = Array.from({ length: 12 }, (_, i) => arc(98, i * 30 + 3, i * 30 + 25));
+---
+
+<div class="hud" aria-hidden="true">
+  <svg viewBox="-200 -200 400 400">
+    <defs>
+      <radialGradient id="hud-core" r="50%">
+        <stop offset="0%" stop-color="#e8fdff" stop-opacity="0.95" />
+        <stop offset="35%" stop-color="#00e5ff" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#00e5ff" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+
+    <g class="hud__ticks">
+      {ticks.map((t) => <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} class:list={{ long: t.long }} />)}
+    </g>
+
+    <g class="hud__spin hud__spin--slow">
+      <circle r="168" class="ghost" />
+      <circle r="168" class="dash-fine" />
+    </g>
+
+    <g class="hud__spin hud__spin--rev">
+      <circle r="150" class="ghost" />
+      <path d={arc(150, 10, 110)} class="bold" />
+      <path d={arc(150, 130, 160)} class="bold" />
+      <path d={arc(150, 200, 320)} class="bold" />
+    </g>
+
+    <circle r="132" class="thin" />
+
+    <g class="hud__spin hud__spin--fast">
+      <circle r="118" class="ghost" />
+      <path d={arc(118, 0, 50)} class="accent" />
+      <path d={arc(118, 180, 230)} class="accent" />
+    </g>
+
+    <g class="hud__spin hud__spin--slow-rev">
+      <circle r="98" class="ghost" />
+      {segments.map((d) => <path d={d} class="segment" />)}
+    </g>
+
+    <circle r="78" class="thin" />
+    <circle r="72" fill="url(#hud-core)" class="hud__core" />
+    <circle r="56" class="thin" />
+
+    <text y="-2" class="hud__label">{label}</text>
+    <text y="16" class="hud__sublabel">{sublabel}</text>
+  </svg>
+</div>
+
+<style>
+  .hud {
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1;
+    filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  svg :global(circle),
+  svg :global(path),
+  svg :global(line) {
+    fill: none;
+    stroke: var(--cyan);
+  }
+  .ghost {
+    stroke: none !important;
+  }
+  .thin {
+    stroke-width: 0.6;
+    opacity: 0.5;
+  }
+  .dash-fine {
+    stroke-width: 3;
+    stroke-dasharray: 1 6;
+    opacity: 0.8;
+  }
+  .bold {
+    stroke-width: 5;
+    opacity: 0.75;
+  }
+  .accent {
+    stroke: var(--amber) !important;
+    stroke-width: 2;
+  }
+  .segment {
+    stroke-width: 9;
+    opacity: 0.55;
+  }
+  .hud__ticks line {
+    stroke-width: 0.8;
+    opacity: 0.45;
+  }
+  .hud__ticks line.long {
+    stroke-width: 1.5;
+    opacity: 0.9;
+  }
+  .hud__core {
+    stroke: none !important;
+    fill: url(#hud-core) !important;
+    animation: hud-pulse 3.2s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .hud__label,
+  .hud__sublabel {
+    text-anchor: middle;
+    fill: var(--text-bright);
+    font-family: var(--font-display);
+  }
+  .hud__label {
+    font-size: 15px;
+    letter-spacing: 2px;
+  }
+  .hud__sublabel {
+    font-size: 8px;
+    letter-spacing: 4px;
+    fill: var(--cyan);
+  }
+
+  .hud__spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hud-spin linear infinite;
+  }
+  .hud__spin--slow { animation-duration: 60s; }
+  .hud__spin--rev { animation-duration: 28s; animation-direction: reverse; }
+  .hud__spin--fast { animation-duration: 9s; }
+  .hud__spin--slow-rev { animation-duration: 45s; animation-direction: reverse; }
+
+  @keyframes hud-spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes hud-pulse {
+    0%, 100% { opacity: 0.75; transform: scale(0.96); }
+    50% { opacity: 1; transform: scale(1.03); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hud__spin, .hud__core { animation: none; }
+  }
+</style>

@@ -1,0 +1,78 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Panel from '../../components/Panel.astro';
+import { STATUS_LABELS } from '../../site';
+import { formatDate, getSortedPosts, logNumber, readingMinutes, type Post } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getSortedPosts();
+  return posts.map((post, i) => ({
+    params: { id: post.id },
+    props: {
+      post,
+      number: logNumber(posts, post),
+      newer: posts[i - 1] as Post | undefined,
+      older: posts[i + 1] as Post | undefined,
+    },
+  }));
+}
+
+interface Props {
+  post: Post;
+  number: string;
+  newer?: Post;
+  older?: Post;
+}
+
+const { post, number, newer, older } = Astro.props;
+const { title, description, date, tags, status } = post.data;
+const { Content } = await render(post);
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="entry">
+    <a href="/" class="back-link">‹ All logs</a>
+
+    <header class="entry__header">
+      <p class="eyebrow">Log {number}</p>
+      <h1 class="entry__title">{title}</h1>
+      {description && <p class="entry__desc">{description}</p>}
+      <div class="entry__meta">
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        <span class="sep" aria-hidden="true">//</span>
+        <span>{readingMinutes(post.body)} min read</span>
+        <span class="sep" aria-hidden="true">//</span>
+        <span class="status" data-status={status}>{STATUS_LABELS[status]}</span>
+      </div>
+      {tags.length > 0 && (
+        <ul class="tag-list">
+          {tags.map((tag) => (
+            <li><a class="tag" href={`/?tag=${encodeURIComponent(tag)}`}>#{tag}</a></li>
+          ))}
+        </ul>
+      )}
+    </header>
+
+    <Panel as="div" class="entry__panel">
+      <div class="prose">
+        <Content />
+      </div>
+    </Panel>
+
+    <nav class="pager" aria-label="More logs">
+      {older ? (
+        <a class="pager__link" href={`/posts/${older.id}`}>
+          <span class="pager__dir">‹ Previous log</span>
+          <span class="pager__title">{older.data.title}</span>
+        </a>
+      ) : <span />}
+      {newer && (
+        <a class="pager__link pager__link--next" href={`/posts/${newer.id}`}>
+          <span class="pager__dir">Next log ›</span>
+          <span class="pager__title">{newer.data.title}</span>
+        </a>
+      )}
+    </nav>
+  </article>
+</BaseLayout>

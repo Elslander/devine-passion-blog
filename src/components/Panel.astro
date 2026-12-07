@@ -1,0 +1,18 @@
+---
+/** A HUD panel with corner brackets and an optional label tab. */
+interface Props {
+  label?: string;
+  as?: 'section' | 'article' | 'div' | 'aside';
+  class?: string;
+}
+const { label, as: Tag = 'section', class: className } = Astro.props;
+---
+
+<Tag class:list={['panel', className]}>
+  <span class="panel__corner panel__corner--tl" aria-hidden="true"></span>
+  <span class="panel__corner panel__corner--tr" aria-hidden="true"></span>
+  <span class="panel__corner panel__corner--bl" aria-hidden="true"></span>
+  <span class="panel__corner panel__corner--br" aria-hidden="true"></span>
+  {label && <p class="panel__label">{label}</p>}
+  <slot />
+</Tag>

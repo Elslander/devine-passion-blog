@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HudRings from '../components/HudRings.astro';
+---
+
+<BaseLayout title="Not found">
+  <section class="not-found">
+    <HudRings label="404" sublabel="SIGNAL LOST" />
+    <h1>I'm afraid that page doesn't exist.</h1>
+    <p class="muted">The log you are looking for may have been moved, or never existed.</p>
+    <a class="button" href="/">Return to logs</a>
+  </section>
+</BaseLayout>

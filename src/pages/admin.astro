@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Panel from '../components/Panel.astro';
+import { isLoggedIn } from '../lib/auth';
+import { getConfigProblems } from '../lib/config';
+import { getAllTags, getSortedPosts } from '../lib/posts';
+import { SITE, STATUSES, STATUS_LABELS } from '../site';
+
+export const prerender = false;
+
+const configProblems = getConfigProblems();
+const loggedIn = isLoggedIn(Astro.cookies);
+const loginError = Astro.url.searchParams.get('error') === 'invalid';
+const today = new Date().toISOString().slice(0, 10);
+const existingTags = loggedIn ? getAllTags(await getSortedPosts()).map(({ tag }) => tag) : [];
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<BaseLayout title={loggedIn ? 'New log entry' : 'Authenticate'} wide={loggedIn}>
+  {configProblems.length > 0 && (
+    <div class="alert alert--warning" role="alert">
+      <strong>Publishing isn't set up correctly.</strong>
+      {configProblems.map((problem) => <> {problem}</>)}{' '}
+      Locally, fix <code>.env</code> (see <code>.env.example</code>) and restart <code>npm run dev</code>.
+      On Vercel, fix them under Settings → Environment Variables and redeploy.
+    </div>
+  )}
+
+  {!loggedIn ? (
+    <Panel label="Security check" class="login">
+      <h1 class="login__title">Identify yourself</h1>
+      <p class="muted">Only {SITE.author} can write new log entries.</p>
+      {loginError && <p class="alert alert--error" role="alert">Access denied. Wrong password.</p>}
+      <form method="post" action="/api/login" class="form">
+        <label class="field">
+          <span>Password</span>
+          <input class="input" type="password" name="password" autocomplete="current-password" required autofocus />
+        </label>
+        <button type="submit" class="button">Authenticate</button>
+      </form>
+    </Panel>
+  ) : (
+    <Panel label="New log entry">
+      <div class="panel__header">
+        <h1>Welcome back. Ready when you are.</h1>
+        <form method="post" action="/api/logout">
+          <button type="submit" class="button button--ghost">Log out</button>
+        </form>
+      </div>
+
+      <form id="post-form" class="form" novalidate>
+        <label class="field">
+          <span>Title</span>
+          <input class="input" name="title" maxlength="200" required />
+        </label>
+        <label class="field">
+          <span>Description <em class="muted">(optional, shown in the log list)</em></span>
+          <input class="input" name="description" maxlength="300" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Date</span>
+            <input class="input" type="date" name="date" value={today} required />
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select class="input" name="status">
+              {STATUSES.map((status) => (
+                <option value={status} selected={status === 'in-progress'}>{STATUS_LABELS[status]}</option>
+              ))}
+            </select>
+          </label>
+          <label class="field">
+            <span>Tags <em class="muted">(comma separated)</em></span>
+            <input class="input" name="tags" list="tag-suggestions" placeholder="voice, research" />
+            <datalist id="tag-suggestions">
+              {existingTags.map((tag) => <option value={tag} />)}
+            </datalist>
+          </label>
+        </div>
+        <div class="field">
+          <label for="post-body">Content <em class="muted">(Markdown, preview on the right)</em></label>
+          <div class="editor">
+            <textarea id="post-body" class="input textarea editor__input" name="body" rows="18" required></textarea>
+            <div class="editor__preview" aria-label="Preview" aria-live="off">
+              <p class="editor__status muted" id="preview-status" hidden></p>
+              <h1 class="editor__title" id="preview-title"></h1>
+              <div class="prose" id="preview-body">
+                <p class="muted">Start writing to see a preview.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form__actions">
+          <button type="submit" class="button">Publish</button>
+          <p id="form-status" class="form__status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </Panel>
+  )}
+</BaseLayout>
+
+<script>
+  import { initPostForm, initPreview } from '../scripts/admin';
+  initPostForm();
+  initPreview();
+</script>

@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HudRings from '../components/HudRings.astro';
+import Panel from '../components/Panel.astro';
+import PostCard from '../components/PostCard.astro';
+import { SITE } from '../site';
+import { formatDate, getAllTags, getSortedPosts, logNumber } from '../lib/posts';
+
+const posts = await getSortedPosts();
+const tags = getAllTags(posts);
+const latest = posts[0];
+const first = posts.at(-1);
+const DAY = 24 * 60 * 60 * 1000;
+const daysActive = first ? Math.max(1, Math.round((Date.now() - first.data.date.getTime()) / DAY) + 1) : 0;
+---
+
+<BaseLayout>
+  <section class="hero">
+    <div class="hero__text">
+      <p class="eyebrow">Passion project · Creative development</p>
+      <h1 class="hero__title">
+        <span class="glitch" data-text={SITE.shortTitle}>{SITE.shortTitle}</span>
+      </h1>
+      <p class="hero__tagline">{SITE.tagline}</p>
+      <p class="hero__intro">
+        A build log of my attempt to create a personal AI assistant, one experiment at a time. Every entry
+        below is a progress report: what I built, what broke, and what's next.
+      </p>
+
+      <dl class="stats">
+        <div class="stat">
+          <dt>Log entries</dt>
+          <dd>{String(posts.length).padStart(3, '0')}</dd>
+        </div>
+        <div class="stat">
+          <dt>Days active</dt>
+          <dd>{String(daysActive).padStart(3, '0')}</dd>
+        </div>
+        <div class="stat">
+          <dt>Last update</dt>
+          <dd>{latest ? formatDate(latest.data.date) : '—'}</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="hero__visual">
+      <HudRings sublabel={latest ? `LOG ${logNumber(posts, latest)}` : 'STANDBY'} />
+    </div>
+  </section>
+
+  <Panel label="Search logs" class="filters">
+    <input
+      type="search"
+      id="post-search"
+      class="input"
+      placeholder="Search by title, description or tag…"
+      autocomplete="off"
+      aria-label="Search logs"
+    />
+    {tags.length > 0 && (
+      <div class="chip-row" role="group" aria-label="Filter by tag">
+        <button type="button" class="chip" data-tag="" aria-pressed="true">All</button>
+        {tags.map(({ tag, count }) => (
+          <button type="button" class="chip" data-tag={tag} aria-pressed="false">
+            #{tag} <span class="chip__count">{count}</span>
+          </button>
+        ))}
+      </div>
+    )}
+  </Panel>
+
+  <section class="log-list" id="post-list" aria-label="Log entries">
+    {posts.map((post) => <PostCard post={post} number={logNumber(posts, post)} />)}
+  </section>
+  <p class="empty-state" id="empty-state" hidden>No log entries match your query.</p>
+  {posts.length === 0 && <p class="empty-state">No entries yet. <a href="/admin">Write the first one.</a></p>}
+</BaseLayout>
+
+<script>
+  import { initPostFilter } from '../scripts/filter';
+  initPostFilter();
+</script>

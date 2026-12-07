@@ -1,0 +1,33 @@
+---
+import { STATUS_LABELS } from '../site';
+import { formatDate, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+  number: string;
+}
+const { post, number } = Astro.props;
+const { title, description, date, tags, status } = post.data;
+const search = [title, description ?? '', ...tags].join(' ').toLowerCase();
+---
+
+<a class="log-card" href={`/posts/${post.id}`} data-tags={JSON.stringify(tags)} data-search={search}>
+  <div class="log-card__index">
+    <span class="log-card__hash">LOG</span>
+    <span class="log-card__num">{number}</span>
+  </div>
+  <div class="log-card__body">
+    <div class="log-card__meta">
+      <time datetime={date.toISOString()}>{formatDate(date)}</time>
+      <span class="status" data-status={status}>{STATUS_LABELS[status]}</span>
+    </div>
+    <h2 class="log-card__title">{title}</h2>
+    {description && <p class="log-card__desc">{description}</p>}
+    {tags.length > 0 && (
+      <ul class="tag-list">
+        {tags.map((tag) => <li class="tag">#{tag}</li>)}
+      </ul>
+    )}
+  </div>
+  <span class="log-card__arrow" aria-hidden="true">›</span>
+</a>

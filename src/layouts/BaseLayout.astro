@@ -1,0 +1,89 @@
+---
+import '@fontsource/orbitron/500.css';
+import '@fontsource/orbitron/700.css';
+import '@fontsource/rajdhani/400.css';
+import '@fontsource/rajdhani/500.css';
+import '@fontsource/rajdhani/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '../styles/global.css';
+import { SITE } from '../site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Use a wider content column (e.g. for the side-by-side editor). */
+  wide?: boolean;
+}
+
+const { title, description = SITE.description, wide = false } = Astro.props;
+const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const path = Astro.url.pathname;
+const navItems = [
+  { href: '/', label: 'Logs' },
+  { href: '/admin', label: 'New entry' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#02070d" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="/" class="brand">
+          <span class="brand__reactor" aria-hidden="true"></span>
+          <span class="brand__text">{SITE.shortTitle}</span>
+          <span class="brand__sub">Build log</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav">
+            {navItems.map(({ href, label }) => {
+              const current = href === '/' ? path === '/' || path.startsWith('/posts') : path.startsWith(href);
+              return (
+                <li>
+                  <a href={href} class="nav__link" aria-current={current ? 'page' : undefined}>{label}</a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div class="readout" aria-hidden="true">
+          <span class="readout__dot"></span>
+          <span id="hud-clock">--:--:--</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class:list={['container', { 'container--wide': wide }]}>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© {new Date().getFullYear()} {SITE.author}</span>
+        <span class="site-footer__status">All systems nominal</span>
+      </div>
+    </footer>
+
+    <script>
+      const clock = document.getElementById('hud-clock');
+      if (clock) {
+        const tick = () => (clock.textContent = new Date().toLocaleTimeString('en-GB', { hour12: false }));
+        tick();
+        setInterval(tick, 1000);
+      }
+    </script>
+  </body>
+</html>
