@@ -1,0 +1,80 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site';
+
+// TODO: replace the filler content below with the real brief.
+
+/** Deliverables I set for myself. `priority` follows MoSCoW: must / should / could. */
+const deliverables = [
+  {
+    title: '',
+    description: 'Wake word, speech-to-text and spoken replies, so M.A.L.I.S can be used hands-free at my desk.',
+    priority: 'must',
+  }
+] as const;
+
+const PRIORITY_LABELS = { must: 'Must have', should: 'Should have', could: 'Could have' } as const;
+---
+
+<BaseLayout title="Project brief" description={`Who ${SITE.shortTitle} is for, what it sets out to answer and what I will deliver.`}>
+  <article class="entry brief">
+    <header class="entry__header">
+      <p class="eyebrow">Project brief</p>
+      <h1 class="entry__title">What I'm building, and for whom</h1>
+      <p class="entry__desc">
+        The starting point for {SITE.shortTitle}: who it is for, the question behind it and what I promised myself
+        I would deliver by the end of the project.
+      </p>
+    </header>
+
+    <section class="brief__section" aria-labelledby="customer">
+      <p class="brief__label"><span>01</span> // Customer</p>
+      <h2 id="customer">Who am I making this for?</h2>
+      <div class="prose">
+        <p>
+          Overal, {SITE.shortTitle} is for people who need a personal assistant that boosts efficiency and productivity, costs them little to nothing to keep operational, and keeps them in full control.
+        </p>
+        <p>
+          But the end user the assistant will be serving is me. I am building it to see how close I can get to building something similar to J.A.R.V.I.S. while keeping everything on this device.<br />It's meant to make my life easier.
+        </p>
+      </div>
+    </section>
+
+    <section class="brief__section" aria-labelledby="statement">
+      <p class="brief__label"><span>02</span> // Project statement</p>
+      <h2 id="statement">Premise and research question</h2>
+      <div class="prose">
+        <h3>Premise</h3>
+        <p>
+          Intelligent assistants that already exist come close to what J.A.R.V.I.S. is, but they run in the cloud, cost money and send your data elsewhere. A local assistant solves those problems but usually feels slow or robotic on a laptop.<br /> What I want to figure out is how close I can get to closing that gap.
+        </p>
+        <h3>Research question</h3>
+        <blockquote>
+          <p>
+            How do I create a sci-fi inspired, fully local AI assistant that feels fast and natural on an everyday laptop.
+          </p>
+        </blockquote>
+      </div>
+    </section>
+
+    <section class="brief__section" aria-labelledby="deliverables">
+      <p class="brief__label"><span>03</span> // Deliverables</p>
+      <h2 id="deliverables">What I set out to deliver</h2>
+      <p class="brief__intro">
+        The must-haves define a finished project; everything else is a bonus if time allows.
+      </p>
+      <ol class="deliverables">
+        {deliverables.map((item, i) => (
+          <li class="deliverable">
+            <span class="deliverable__num">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h3 class="deliverable__title">{item.title}</h3>
+              <p class="deliverable__desc">{item.description}</p>
+            </div>
+            <span class="deliverable__priority" data-priority={item.priority}>{PRIORITY_LABELS[item.priority]}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </article>
+</BaseLayout>

@@ -600,6 +600,81 @@ a.tag:hover {
   color: var(--red);
 }
 
+/* ----- Project brief ------------------------------------------------------ */
+
+.brief__section {
+  margin-bottom: 3.5rem;
+}
+.brief__section h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.9rem;
+}
+.brief__label {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.brief__label span {
+  color: var(--red);
+}
+.brief__intro {
+  margin: 0 0 1.5rem;
+  color: var(--text);
+  opacity: 0.8;
+}
+.deliverables {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.deliverable {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  align-items: start;
+  gap: 1.25rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.deliverable__num {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--red);
+}
+.deliverable__title {
+  margin: 0 0 0.25rem;
+  font-size: 1.2rem;
+}
+.deliverable__desc {
+  margin: 0;
+  color: var(--text);
+  opacity: 0.8;
+}
+.deliverable__priority {
+  padding: 0.2rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid var(--line-faint);
+  color: var(--muted);
+}
+.deliverable__priority[data-priority='must'] {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--white);
+}
+.deliverable__priority[data-priority='should'] {
+  border-color: var(--line);
+  color: var(--text);
+}
+
 /* ----- Prose (rendered Markdown) ------------------------------------------ */
 
 .prose {
@@ -939,6 +1014,13 @@ select.input {
   }
   .pager {
     grid-template-columns: 1fr;
+  }
+  .deliverable {
+    grid-template-columns: 2.25rem 1fr;
+  }
+  .deliverable__priority {
+    grid-column: 2;
+    justify-self: start;
   }
   .pager__link--next {
     grid-column: 1;
