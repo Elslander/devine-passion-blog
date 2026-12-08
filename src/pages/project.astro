@@ -7,10 +7,20 @@ import { SITE } from '../site';
 /** Deliverables I set for myself. `priority` follows MoSCoW: must / should / could. */
 const deliverables = [
   {
-    title: '',
-    description: 'Wake word, speech-to-text and spoken replies, so M.A.L.I.S can be used hands-free at my desk.',
+    title: 'Smart home integration',
+    description: "The AI assistant is able to connect to smart home devices such as lamps, speakers and TV's that are around and on the same network.",
     priority: 'must',
-  }
+  },
+  {
+    title: 'M.A.L.I.S. on the go',
+    description: "It is possible to take the assistant with you wherever you go through your mobile device.",
+    priority: 'could',
+  },
+  {
+    title: 'VR/AR interface',
+    description: "Instead of using a projected interface the user can connect the assistant to a VR device to see the interface around them as if it were a hologram.",
+    priority: 'could',
+  },
 ] as const;
 
 const PRIORITY_LABELS = { must: 'Must have', should: 'Should have', could: 'Could have' } as const;
