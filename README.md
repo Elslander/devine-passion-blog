@@ -1,6 +1,8 @@
 # M.A.L.I.S Build Log
 
-An Astro blog for posting progress on M.A.L.I.S (Maybe A Little Intelligent System), my passion project. Posts are Markdown files in `src/content/posts`. You can publish from the live site at `/admin`: that triggers a GitHub Action which commits the new Markdown file, and the push makes Vercel redeploy.
+An Astro blog for posting progress on M.A.L.I.S (Maybe A Little Intelligent System), my passion project. Posts are Markdown files in `src/content/posts`; the time log is `src/data/time-log.json`. You can write and edit both from the live site: every save is a commit to GitHub, and the push makes Vercel redeploy.
+
+The colours follow the visitor's device setting (dark or light).
 
 ## Development
 
@@ -30,12 +32,13 @@ Content in Markdown…
 
 To add images, put them next to the post (e.g. `src/content/posts/img/demo.png`) and use `![alt](./img/demo.png)`.
 
-## How publishing from the site works
+## How editing from the site works
 
 1. Go to `/admin` and log in with your password.
-2. Submitting the form calls `/api/posts` (a Vercel function). It validates the input and sends a `repository_dispatch` event (`new-post`) to GitHub.
-3. `.github/workflows/new-post.yml` runs `.github/scripts/create-post.mjs`, which writes the Markdown file, then commits and pushes it.
-4. Vercel sees the push and rebuilds the site (about a minute).
+2. **New post**: fill in the form. **Edit or delete a post**: pick it from the list on `/admin`, or use the *Edit entry* link on the post itself (shown only to you while logged in).
+3. **Time log** (`/time`): click a day in the month view to log a number of hours (saved at once), or block out time in the week view: drag on an empty spot to create a block, drag a block to move it, drag its bottom edge to resize, click it to add a note or delete it. Week changes are only committed when you press **Save**.
+4. The server writes the file through the GitHub Contents API (`src/lib/github.ts`), which commits it to `main`. Vercel sees the push and rebuilds the site (about a minute). Until then, the public pages show the previous version; the editors always load the latest version from GitHub.
+5. If the file changed since you opened it (say, in another tab), the save is refused instead of overwriting it: reload and try again.
 
 ## First-time setup
 
@@ -55,10 +58,10 @@ To add images, put them next to the post (e.g. `src/content/posts/img/demo.png`)
 
 5. Set `site` in `astro.config.mjs` to your Vercel URL.
 
-If something is missing, `/admin` shows what to fix. Failed publishes show up under the repo's **Actions** tab.
+If something is missing, `/admin` shows what to fix.
 
 ## Customising
 
 - Title, author, school, tagline: `src/site.ts`
-- Colours and fonts: the variables at the top of `src/styles/global.css`
+- Colours and fonts: the variables at the top of `src/styles/global.css` (the light palette is in the `prefers-color-scheme: light` block right below)
 - The animated rings: `src/components/HudRings.astro`

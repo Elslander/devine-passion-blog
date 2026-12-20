@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Panel from '../../../components/Panel.astro';
+import PostForm from '../../../components/PostForm.astro';
+import { isLoggedIn } from '../../../lib/auth';
+import { readFile } from '../../../lib/github';
+import { isValidPostId, parsePost, postPath, type PostFields } from '../../../lib/post-files';
+import { getAllTags, getSortedPosts } from '../../../lib/posts';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+if (!isLoggedIn(Astro.cookies)) return Astro.redirect('/admin', 303);
+
+const id = Astro.params.id ?? '';
+if (!isValidPostId(id)) return new Response(null, { status: 404 });
+
+// Read the file from GitHub, not from the build, so an edit made a minute ago isn't lost.
+let file: { fields: PostFields; sha: string } | null = null;
+let loadError = '';
+try {
+  const raw = await readFile(await postPath(id));
+  if (raw) file = { fields: parsePost(raw.content), sha: raw.sha };
+} catch (error) {
+  console.error(error);
+  loadError = 'Could not reach GitHub to load this post. Please try again later.';
+}
+if (!file && !loadError) return new Response(null, { status: 404 });
+
+const existingTags = getAllTags(await getSortedPosts()).map(({ tag }) => tag);
+---
+
+<BaseLayout title={`Edit: ${file?.fields.title ?? id}`}>
+  <Panel label="Edit log entry">
+    <div class="panel__header">
+      <h1>{file?.fields.title ?? id}</h1>
+      <div class="admin__actions">
+        <a href={`/posts/${id}`} class="button button--ghost">View</a>
+        <a href="/admin" class="button button--ghost">All entries</a>
+      </div>
+    </div>
+    {loadError && <p class="alert" role="alert">{loadError}</p>}
+    {file && <PostForm edit={{ id, sha: file.sha }} values={file.fields} existingTags={existingTags} />}
+  </Panel>
+</BaseLayout>
+
+<script>
+  import { initPostForms } from '../../../scripts/admin';
+  initPostForms();
+</script>

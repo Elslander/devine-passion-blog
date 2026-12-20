@@ -4,6 +4,11 @@ import { SESSION_SECRET } from 'astro:env/server';
 import { getPasswordHash, isAuthConfigured } from './config';
 
 export const SESSION_COOKIE = 'malis_session';
+/**
+ * Readable by page scripts, so static pages can show edit controls to the author.
+ * It grants nothing: every write still checks the signed, httpOnly session cookie.
+ */
+export const ADMIN_HINT_COOKIE = 'malis_admin';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 
 function verifyPassword(password: string, stored: string): boolean {
@@ -34,10 +39,17 @@ export function createSession(cookies: AstroCookies): void {
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
   });
+  cookies.set(ADMIN_HINT_COOKIE, '1', {
+    secure: import.meta.env.PROD,
+    sameSite: 'strict',
+    path: '/',
+    maxAge: SESSION_TTL_SECONDS,
+  });
 }
 
 export function destroySession(cookies: AstroCookies): void {
   cookies.delete(SESSION_COOKIE, { path: '/' });
+  cookies.delete(ADMIN_HINT_COOKIE, { path: '/' });
 }
 
 export function isLoggedIn(cookies: AstroCookies): boolean {

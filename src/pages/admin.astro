@@ -1,23 +1,25 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Panel from '../components/Panel.astro';
-import { isLoggedIn } from '../lib/auth';
+import PostForm from '../components/PostForm.astro';
+import { ADMIN_HINT_COOKIE, isLoggedIn } from '../lib/auth';
 import { getConfigProblems } from '../lib/config';
-import { getAllTags, getSortedPosts } from '../lib/posts';
-import { SITE, STATUSES, STATUS_LABELS } from '../site';
+import { formatDate, getAllTags, getSortedPosts, logNumber } from '../lib/posts';
+import { SITE } from '../site';
 
 export const prerender = false;
 
 const configProblems = getConfigProblems();
 const loggedIn = isLoggedIn(Astro.cookies);
+if (!loggedIn) Astro.cookies.delete(ADMIN_HINT_COOKIE, { path: '/' }); // stale "edit" buttons otherwise
 const loginError = Astro.url.searchParams.get('error') === 'invalid';
-const today = new Date().toISOString().slice(0, 10);
-const existingTags = loggedIn ? getAllTags(await getSortedPosts()).map(({ tag }) => tag) : [];
+const posts = loggedIn ? await getSortedPosts() : [];
+const existingTags = getAllTags(posts).map(({ tag }) => tag);
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
-<BaseLayout title={loggedIn ? 'New log entry' : 'Authenticate'}>
+<BaseLayout title={loggedIn ? 'Admin' : 'Authenticate'}>
   {configProblems.length > 0 && (
     <div class="alert alert--warning" role="alert">
       <strong>Publishing isn't set up correctly.</strong>
@@ -30,7 +32,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
   {!loggedIn ? (
     <Panel label="Security check" class="login">
       <h1 class="login__title">Identify yourself</h1>
-      <p class="muted">Only {SITE.author} can write new log entries.</p>
+      <p class="muted">Only {SITE.author} can write log entries.</p>
       {loginError && <p class="alert alert--error" role="alert">Access denied. Wrong password.</p>}
       <form method="post" action="/api/login" class="form">
         <label class="field">
@@ -41,58 +43,42 @@ Astro.response.headers.set('Cache-Control', 'no-store');
       </form>
     </Panel>
   ) : (
-    <Panel label="New log entry">
-      <div class="panel__header">
-        <h1>Welcome back. Ready when you are.</h1>
-        <form method="post" action="/api/logout">
-          <button type="submit" class="button button--ghost">Log out</button>
-        </form>
-      </div>
+    <div class="admin">
+      <Panel label="New log entry">
+        <div class="panel__header">
+          <h1>Welcome back. Ready when you are.</h1>
+          <div class="admin__actions">
+            <a href="/time" class="button button--ghost">Time log</a>
+            <form method="post" action="/api/logout">
+              <button type="submit" class="button button--ghost">Log out</button>
+            </form>
+          </div>
+        </div>
+        <PostForm existingTags={existingTags} />
+      </Panel>
 
-      <form id="post-form" class="form" novalidate>
-        <label class="field">
-          <span>Title</span>
-          <input class="input" name="title" maxlength="200" required />
-        </label>
-        <label class="field">
-          <span>Description <em class="muted">(optional, shown in the log list)</em></span>
-          <input class="input" name="description" maxlength="300" />
-        </label>
-        <div class="field-row">
-          <label class="field">
-            <span>Date</span>
-            <input class="input" type="date" name="date" value={today} required />
-          </label>
-          <label class="field">
-            <span>Status</span>
-            <select class="input" name="status">
-              {STATUSES.map((status) => (
-                <option value={status} selected={status === 'in-progress'}>{STATUS_LABELS[status]}</option>
-              ))}
-            </select>
-          </label>
-          <label class="field">
-            <span>Tags <em class="muted">(comma separated)</em></span>
-            <input class="input" name="tags" list="tag-suggestions" placeholder="voice, research" />
-            <datalist id="tag-suggestions">
-              {existingTags.map((tag) => <option value={tag} />)}
-            </datalist>
-          </label>
-        </div>
-        <label class="field">
-          <span>Content <em class="muted">(Markdown)</em></span>
-          <textarea class="input textarea" name="body" rows="18" required></textarea>
-        </label>
-        <div class="form__actions">
-          <button type="submit" class="button">Publish</button>
-          <p id="form-status" class="form__status" role="status" aria-live="polite"></p>
-        </div>
-      </form>
-    </Panel>
+      <Panel label="Edit a log entry">
+        {posts.length === 0 ? (
+          <p class="muted">No entries yet.</p>
+        ) : (
+          <ul class="admin-list">
+            {posts.map((post) => (
+              <li class="admin-list__item">
+                <span class="admin-list__num">{logNumber(posts, post)}</span>
+                <a class="admin-list__title" href={`/posts/${post.id}`}>{post.data.title}</a>
+                <time class="admin-list__date" datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                <a class="button button--ghost button--small" href={`/admin/posts/${post.id}`}>Edit</a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p class="muted admin__note">Posts published in the last couple of minutes show up here once the site has rebuilt.</p>
+      </Panel>
+    </div>
   )}
 </BaseLayout>
 
 <script>
-  import { initPostForm } from '../scripts/admin';
-  initPostForm();
+  import { initPostForms } from '../scripts/admin';
+  initPostForms();
 </script>

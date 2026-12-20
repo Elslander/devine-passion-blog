@@ -1,0 +1,62 @@
+---
+/** The post editor, for new posts and for editing one. Submitted by src/scripts/admin.ts. */
+import type { PostFields } from '../lib/post-files';
+import { STATUSES, STATUS_LABELS } from '../site';
+
+interface Props {
+  /** Present when editing an existing post. */
+  edit?: { id: string; sha: string };
+  values?: Partial<PostFields>;
+  existingTags?: string[];
+}
+
+const { edit, values = {}, existingTags = [] } = Astro.props;
+const today = new Date().toISOString().slice(0, 10);
+const status = values.status ?? 'in-progress';
+---
+
+<form
+  class="form post-form"
+  novalidate
+  data-mode={edit ? 'edit' : 'create'}
+  data-action={edit ? `/api/posts/${edit.id}` : '/api/posts'}
+  data-id={edit?.id}
+>
+  {edit && <input type="hidden" name="sha" value={edit.sha} />}
+  <label class="field">
+    <span>Title</span>
+    <input class="input" name="title" maxlength="200" required value={values.title} />
+  </label>
+  <label class="field">
+    <span>Description <em class="muted">(optional, shown in the log list)</em></span>
+    <input class="input" name="description" maxlength="300" value={values.description} />
+  </label>
+  <div class="field-row">
+    <label class="field">
+      <span>Date</span>
+      <input class="input" type="date" name="date" value={values.date ?? today} required />
+    </label>
+    <label class="field">
+      <span>Status</span>
+      <select class="input" name="status">
+        {STATUSES.map((s) => <option value={s} selected={s === status}>{STATUS_LABELS[s]}</option>)}
+      </select>
+    </label>
+    <label class="field">
+      <span>Tags <em class="muted">(comma separated)</em></span>
+      <input class="input" name="tags" list="tag-suggestions" placeholder="voice, research" value={values.tags?.join(', ')} />
+      <datalist id="tag-suggestions">
+        {existingTags.map((tag) => <option value={tag} />)}
+      </datalist>
+    </label>
+  </div>
+  <label class="field">
+    <span>Content <em class="muted">(Markdown)</em></span>
+    <textarea class="input textarea" name="body" rows="18" required>{values.body}</textarea>
+  </label>
+  <div class="form__actions">
+    <button type="submit" class="button">{edit ? 'Save changes' : 'Publish'}</button>
+    {edit && <button type="button" class="button button--ghost" data-delete>Delete post</button>}
+    <p class="form__status" role="status" aria-live="polite"></p>
+  </div>
+</form>

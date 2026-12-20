@@ -8,7 +8,7 @@ export const SITE = {
   tagline: 'Maybe A Little Intelligent System',
 };
 
-/** Status shown on each log entry. Keep in sync with .github/scripts/create-post.mjs. */
+/** Status shown on each log entry. */
 export const STATUSES = ['online', 'in-progress', 'blocked', 'milestone'] as const;
 
 export const STATUS_LABELS: Record<(typeof STATUSES)[number], string> = {

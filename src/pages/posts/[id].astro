@@ -32,7 +32,10 @@ const { Content } = await render(post);
 
 <BaseLayout title={title} description={description}>
   <article class="entry">
-    <a href="/" class="back-link">‹ All logs</a>
+    <div class="entry__topbar">
+      <a href="/" class="back-link">‹ All logs</a>
+      <a href={`/admin/posts/${post.id}`} class="back-link" data-admin-only hidden>Edit entry</a>
+    </div>
 
     <header class="entry__header">
       <p class="eyebrow">Log {number}</p>
