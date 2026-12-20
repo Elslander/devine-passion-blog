@@ -71,6 +71,7 @@ export function initTimeLog(): void {
   const saveStatus = $('#save-status');
   const saveButton = $<HTMLButtonElement>('#save-button');
   const discardButton = $<HTMLButtonElement>('#discard-button');
+  const closeSaveBar = $<HTMLButtonElement>('#close-save-bar');
   const blockDialog = $<HTMLDialogElement>('#block-dialog');
   const dayDialog = $<HTMLDialogElement>('#day-dialog');
 
@@ -281,6 +282,10 @@ export function initTimeLog(): void {
     const dirty = isDirty();
     saveButton.disabled = saving || !dirty;
     discardButton.disabled = saving || !dirty;
+    // Save and Discard only make sense while there are changes; a plain message just needs a close button.
+    saveButton.hidden = !dirty;
+    discardButton.hidden = !dirty;
+    closeSaveBar.hidden = dirty || saving;
     if (message !== undefined) {
       saveStatus.textContent = message;
       saveStatus.dataset.kind = kind;
@@ -332,6 +337,11 @@ export function initTimeLog(): void {
   }
 
   saveButton.addEventListener('click', save);
+  closeSaveBar.addEventListener('click', () => {
+    saveStatus.textContent = '';
+    saveStatus.dataset.kind = 'info';
+    renderSaveBar();
+  });
   discardButton.addEventListener('click', () => {
     if (confirm('Throw away your unsaved changes?')) change(() => (working = clone(saved)));
   });
