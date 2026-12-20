@@ -41,9 +41,20 @@ export function entryHours(entry: TimeEntry): number {
   return entry.hours ?? 0;
 }
 
-/** 2.5 → "2.5h", 2 → "2h", 0.25 → "0.25h" */
+/** 1.75 → "1h 45m", 2 → "2h", 0.5 → "30m", 0 → "0h" */
 export function formatHours(hours: number): string {
-  return `${Math.round(hours * 100) / 100}h`;
+  const total = Math.round(hours * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!m) return `${h}h`;
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+/** Shorter, for small calendar cells: 1.75 → "1:45", 2 → "2h" */
+export function formatHoursShort(hours: number): string {
+  const total = Math.round(hours * 60);
+  const m = total % 60;
+  return m ? `${Math.floor(total / 60)}:${String(m).padStart(2, '0')}` : `${total / 60}h`;
 }
 
 /** Local date ⇄ YYYY-MM-DD, without the UTC shift of toISOString(). */
@@ -114,7 +125,7 @@ export function validateEntries(input: unknown): { entries: TimeEntry[]; error?:
       if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0 || hours > 24) {
         return { entries: [], error: `Hours must be between 0 and 24${where}.` };
       }
-      entry.hours = Math.round(hours * 100) / 100;
+      entry.hours = Math.round(hours * 10_000) / 10_000;
     }
     if (typeof note === 'string' && note.trim()) entry.note = note.trim();
 

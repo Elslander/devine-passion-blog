@@ -1,6 +1,6 @@
 /**
- * The /time page: a month-by-month overview (one line per month, hours per day)
- * and a week planner of time blocks.
+ * The /time page: small month calendars (hours per day) beside a week planner
+ * of time blocks.
  *
  * Everyone sees the log as it was at the last build. When the author is logged in,
  * the page loads the live log from /api/time and turns on editing: drag in the week
@@ -12,6 +12,7 @@ import {
   addDays,
   entryHours,
   formatHours,
+  formatHoursShort,
   fromDateKey,
   fromMinutes,
   isoWeek,
@@ -76,8 +77,7 @@ export function initTimeLog(): void {
   let editing = false;
   let saving = false;
   let weekStart = startOfWeek(new Date());
-  let hourPx = 44;
-  let scrolledWeek = '';
+  let hourPx = 36;
 
   const isDirty = () => !sameLog(working, saved);
   const savedById = () => new Map(saved.map((e) => [e.id, JSON.stringify(e)]));
@@ -122,22 +122,24 @@ export function initTimeLog(): void {
   }
 
   function renderMonths(totals: Map<string, number>): void {
-    const today = new Date();
-    const todayKey = toDateKey(today);
-    const keys = [...totals.keys()].sort();
-    // From the first logged month (or this one) to the last (or this one), newest first.
-    const first = keys[0] && keys[0] < todayKey ? fromDateKey(keys[0]) : today;
-    const last = keys.at(-1) && keys.at(-1)! > todayKey ? fromDateKey(keys.at(-1)!) : today;
+    const todayKey = toDateKey(new Date());
     const weekKeys = new Set(Array.from({ length: 7 }, (_, i) => toDateKey(addDays(weekStart, i))));
+    // The configured months, stretched to cover any logged day outside them.
+    const keys = [...totals.keys()].filter((key) => totals.get(key)! > 0).sort();
+    const from = [monthView.dataset.from!, keys[0]?.slice(0, 7)].filter(Boolean).sort()[0]!;
+    const to = [monthView.dataset.to!, keys.at(-1)?.slice(0, 7)].filter(Boolean).sort().at(-1)!;
+    const monthIndex = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
 
-    const rows: HTMLElement[] = [];
-    const firstMonth = first.getFullYear() * 12 + first.getMonth();
-    for (let index = last.getFullYear() * 12 + last.getMonth(); index >= firstMonth; index--) {
+    const calendars: HTMLElement[] = [];
+    for (let index = monthIndex(from); index <= monthIndex(to); index++) {
       const y = Math.floor(index / 12);
       const m = index % 12;
       const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const offset = (new Date(y, m, 1).getDay() + 6) % 7; // Monday first
       let monthTotal = 0;
-      const cells: HTMLElement[] = [];
+
+      const cells: HTMLElement[] = WEEKDAYS.map((day) => h('span', { class: 'mini-cal__weekday', 'aria-hidden': 'true' }, day[0]));
+      for (let i = 0; i < offset; i++) cells.push(h('span', { 'aria-hidden': 'true' }));
       for (let d = 1; d <= daysInMonth; d++) {
         const date = new Date(y, m, d);
         const key = toDateKey(date);
@@ -155,28 +157,31 @@ export function initTimeLog(): void {
               dataset: {
                 date: key,
                 level: String(level),
-                ...(date.getDay() % 6 === 0 ? { weekend: '' } : {}),
                 ...(key === todayKey ? { today: '' } : {}),
                 ...(key > todayKey ? { future: '' } : {}),
                 ...(weekKeys.has(key) ? { inWeek: '' } : {}),
               },
             },
             h('span', { class: 'day__num' }, String(d)),
-            h('span', { class: 'day__hours' }, hours ? String(Math.round(hours * 10) / 10) : ''),
+            h('span', { class: 'day__hours' }, hours ? formatHoursShort(hours) : ''),
           ),
         );
       }
-      rows.push(
+      calendars.push(
         h(
           'div',
-          { class: 'month-row' },
-          h('div', { class: 'month-row__label' }, MONTHS[m], ' ', h('span', {}, String(y))),
-          h('div', { class: 'month-row__days' }, ...cells),
-          h('div', { class: 'month-row__total' }, formatHours(monthTotal)),
+          { class: 'mini-cal' },
+          h(
+            'div',
+            { class: 'mini-cal__head' },
+            h('span', { class: 'mini-cal__name' }, `${MONTHS[m]} `, h('span', {}, String(y))),
+            h('span', { class: 'mini-cal__total' }, formatHours(monthTotal)),
+          ),
+          h('div', { class: 'mini-cal__grid' }, ...cells),
         ),
       );
     }
-    monthView.replaceChildren(...rows);
+    monthView.replaceChildren(...calendars);
   }
 
   function renderWeek(totals: Map<string, number>): void {
@@ -246,20 +251,7 @@ export function initTimeLog(): void {
       return col;
     });
     const body = h('div', { class: 'week__body', style: `height:${24 * hourPx}px; --hour:${hourPx}px` }, times, ...columns);
-    const scroller = h('div', { class: 'week__scroll' }, body);
-
-    const previousScroll = weekGrid.querySelector('.week__scroll')?.scrollTop;
-    weekGrid.replaceChildren(head, allDay, scroller);
-
-    // Keep the scroll position while editing; on a new week, jump to its first block (or 08:00).
-    const weekKey = keys[0];
-    if (scrolledWeek === weekKey && previousScroll !== undefined) {
-      scroller.scrollTop = previousScroll;
-    } else {
-      const starts = keys.flatMap((key) => byDay.get(key)!.filter((e) => e.start).map((e) => toMinutes(e.start!)));
-      scroller.scrollTop = (Math.max(0, Math.min(8 * 60, ...starts) - 30) / 60) * hourPx;
-      scrolledWeek = weekKey;
-    }
+    weekGrid.replaceChildren(head, allDay, body);
   }
 
   function blockElement(entry: TimeEntry, unsaved: boolean): HTMLElement {
@@ -370,6 +362,7 @@ export function initTimeLog(): void {
 
   const dayForm = dayDialog.querySelector('form')!;
   const dayHours = dayForm.elements.namedItem('hours') as HTMLInputElement;
+  const dayMinutes = dayForm.elements.namedItem('minutes') as HTMLInputElement;
   const dayNote = dayForm.elements.namedItem('note') as HTMLInputElement;
 
   function openDayDialog(date: string): void {
@@ -381,17 +374,27 @@ export function initTimeLog(): void {
     dayDialog.querySelector('[data-day-blocks]')!.textContent = blocked
       ? `Plus ${formatHours(blocked)} in time blocks this day (edit those in the week view).`
       : '';
-    dayHours.value = plain.length ? String(plain.reduce((sum, e) => sum + entryHours(e), 0)) : '';
+    const minutes = Math.round(plain.reduce((sum, e) => sum + entryHours(e), 0) * 60);
+    dayHours.value = minutes ? String(Math.floor(minutes / 60)) : '';
+    dayMinutes.value = minutes % 60 ? String(minutes % 60) : '';
     dayNote.value = plain.map((e) => e.note).filter(Boolean).join('; ').slice(0, MAX_NOTE);
     dayDialog.showModal();
     dayHours.focus();
   }
 
+  dayForm.addEventListener('input', () => dayMinutes.setCustomValidity(''));
   dayForm.addEventListener('submit', (event) => {
     if ((event.submitter as HTMLButtonElement | null)?.value !== 'save') return; // Cancel closes the dialog
     if (!dayForm.reportValidity()) return event.preventDefault();
     const date = dayForm.dataset.date!;
-    const hours = Number(dayHours.value || 0);
+    const minutes = Number(dayHours.value || 0) * 60 + Number(dayMinutes.value || 0);
+    if (minutes > DAY_MINUTES) {
+      event.preventDefault();
+      dayMinutes.setCustomValidity('A day has 24 hours at most.');
+      dayMinutes.reportValidity();
+      return;
+    }
+    const hours = minutes / 60;
     const note = dayNote.value.trim();
     change(() => {
       // One plain-hours entry per day: replace whatever was there.
@@ -563,7 +566,7 @@ export function initTimeLog(): void {
 
   const compact = matchMedia('(max-width: 760px)');
   const setScale = () => {
-    hourPx = compact.matches ? 36 : 44;
+    hourPx = compact.matches ? 30 : 36;
     render();
   };
   compact.addEventListener('change', setScale);

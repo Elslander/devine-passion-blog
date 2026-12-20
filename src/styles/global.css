@@ -1031,51 +1031,66 @@ select.input {
   white-space: nowrap;
 }
 
-/* Month by month: one line per month, a cell per day */
-.month-scroll,
+/* Layout: month calendars on the side, the week next to them */
+.container--wide {
+  --container: 1440px;
+}
+.timelog__layout {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  align-items: start;
+  gap: 2.5rem;
+}
 .week-scroll {
   overflow-x: auto;
 }
+
+/* Month calendars */
 .month-view {
   display: grid;
-  gap: 6px;
-  min-width: 860px;
+  gap: 1.75rem;
 }
-.month-row {
-  display: grid;
-  grid-template-columns: 4.5rem 1fr 4rem;
-  align-items: center;
-  gap: 0.75rem;
-}
-.month-row__label {
+.mini-cal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.mini-cal__name {
   color: var(--fg);
 }
-.month-row__label span {
+.mini-cal__name span {
   color: var(--muted);
 }
-.month-row__days {
+.mini-cal__total {
+  text-transform: none;
+  font-weight: 700;
+  color: var(--red);
+}
+.mini-cal__grid {
   display: grid;
-  grid-template-columns: repeat(31, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 3px;
 }
-.month-row__total {
+.mini-cal__weekday {
   font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.9rem;
-  text-align: right;
-  color: var(--red);
-  font-variant-numeric: tabular-nums;
+  font-size: 0.65rem;
+  text-align: center;
+  color: var(--muted);
 }
 .day {
   --fill: 0%;
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr;
-  height: 2.6rem;
+  aspect-ratio: 1;
+  min-width: 0;
   padding: 2px 3px;
   font-family: var(--font-mono);
   text-align: left;
@@ -1096,9 +1111,6 @@ select.input {
 .day[data-level='4'] {
   color: var(--on-red);
 }
-.day[data-weekend] {
-  border-style: dashed;
-}
 .day[data-future] {
   opacity: 0.45;
 }
@@ -1109,18 +1121,19 @@ select.input {
 .day[data-in-week]::after {
   content: '';
   position: absolute;
-  inset: auto 0 -4px;
+  inset: auto 0 -3px;
   height: 2px;
   background: var(--red);
 }
 .day__num {
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   line-height: 1;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 .day__hours {
   align-self: end;
-  font-size: 0.78rem;
+  justify-self: end;
+  font-size: 0.62rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -1194,6 +1207,7 @@ select.input {
 }
 .week__daytotal {
   margin-left: auto;
+  text-transform: none;
   color: var(--red);
   font-weight: 700;
 }
@@ -1233,10 +1247,6 @@ select.input {
 }
 [data-editing] .hours-chip {
   cursor: pointer;
-}
-.week__scroll {
-  max-height: min(70vh, 640px);
-  overflow-y: auto;
 }
 .week__body {
   position: relative;
@@ -1402,6 +1412,9 @@ select.input {
 .field-row--3 {
   grid-template-columns: 1.4fr 1fr 1fr;
 }
+.field-row--2 {
+  grid-template-columns: 1fr 1fr;
+}
 
 /* ----- 404 ---------------------------------------------------------------- */
 
@@ -1447,10 +1460,16 @@ select.input {
 /* ----- Responsive --------------------------------------------------------- */
 
 @media (max-width: 900px) {
-  .field-row:not(.field-row--3) {
+  .timelog__layout {
+    grid-template-columns: 1fr;
+  }
+  .month-view {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  }
+  .field-row:not(.field-row--3, .field-row--2) {
     grid-template-columns: 1fr 1fr;
   }
-  .field-row:not(.field-row--3) > :last-child {
+  .field-row:not(.field-row--3, .field-row--2) > :last-child {
     grid-column: 1 / -1;
   }
 }

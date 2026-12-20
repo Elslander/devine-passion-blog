@@ -5,14 +5,18 @@ import { MAX_NOTE, sortEntries, type TimeEntry } from '../lib/time';
 
 // The log as of this build. Logged in, the page script loads the live one instead.
 const entries = sortEntries(timeLog.entries as TimeEntry[]);
+
+/** The months shown as calendars (YYYY-MM). Months with logged time outside this range are added. */
+const MONTHS_FROM = '2026-12';
+const MONTHS_TO = '2027-02';
 ---
 
-<BaseLayout title="Time log" description="How many hours went into M.A.L.I.S., day by day.">
+<BaseLayout title="Time log" description="How many hours went into M.A.L.I.S., day by day." wide>
   <article class="timelog" id="time-log">
     <header class="entry__header">
       <p class="eyebrow">Time log</p>
       <h1 class="entry__title">Hours on the clock</h1>
-      <p class="entry__desc">Every hour that went into the project, one line per month.</p>
+      <p class="entry__desc">Every hour that went into the project, day by day.</p>
       <dl class="stats timelog__stats" id="time-stats"></dl>
       <p class="timelog__hint" data-admin-only hidden>
         Click a day to log hours. In the week, drag on an empty spot to block out time, drag a block to move it or its
@@ -20,32 +24,31 @@ const entries = sortEntries(timeLog.entries as TimeEntry[]);
       </p>
     </header>
 
-    <section class="brief__section" aria-labelledby="months-title">
-      <p class="brief__label"><span>01</span> // Month by month</p>
-      <h2 id="months-title" class="visually-hidden">Month by month</h2>
-      <div class="month-scroll">
-        <div class="month-view" id="month-view">
+    <div class="timelog__layout">
+      <section class="timelog__months" aria-labelledby="months-title">
+        <p class="brief__label"><span>01</span> // <span id="months-title">Months</span></p>
+        <div class="month-view" id="month-view" data-from={MONTHS_FROM} data-to={MONTHS_TO}>
           <noscript><p class="muted">The time log needs JavaScript.</p></noscript>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="brief__section" id="week-section" aria-labelledby="week-label">
-      <p class="brief__label"><span>02</span> // Week</p>
-      <div class="week-toolbar">
-        <h2 id="week-label" class="week-toolbar__label">Week</h2>
-        <span class="week-toolbar__total" id="week-total"></span>
-        <div class="week-toolbar__nav">
-          <button type="button" class="button button--ghost button--small" id="add-block" data-admin-only hidden>+ Block</button>
-          <button type="button" class="button button--ghost button--small" id="week-prev" aria-label="Previous week">‹</button>
-          <button type="button" class="button button--ghost button--small" id="week-today">Today</button>
-          <button type="button" class="button button--ghost button--small" id="week-next" aria-label="Next week">›</button>
+      <section class="timelog__week" id="week-section" aria-labelledby="week-label">
+        <p class="brief__label"><span>02</span> // Week</p>
+        <div class="week-toolbar">
+          <h2 id="week-label" class="week-toolbar__label">Week</h2>
+          <span class="week-toolbar__total" id="week-total"></span>
+          <div class="week-toolbar__nav">
+            <button type="button" class="button button--ghost button--small" id="add-block" data-admin-only hidden>+ Block</button>
+            <button type="button" class="button button--ghost button--small" id="week-prev" aria-label="Previous week">‹</button>
+            <button type="button" class="button button--ghost button--small" id="week-today">Today</button>
+            <button type="button" class="button button--ghost button--small" id="week-next" aria-label="Next week">›</button>
+          </div>
         </div>
-      </div>
-      <div class="week-scroll">
-        <div class="week" id="week-grid"></div>
-      </div>
-    </section>
+        <div class="week-scroll">
+          <div class="week" id="week-grid"></div>
+        </div>
+      </section>
+    </div>
 
     <div class="save-bar" id="save-bar" hidden>
       <p class="form__status" id="save-status" role="status" aria-live="polite"></p>
@@ -57,10 +60,17 @@ const entries = sortEntries(timeLog.entries as TimeEntry[]);
       <form method="dialog" class="form">
         <p class="panel__label">Log hours</p>
         <h2 class="dialog__title" id="day-dialog-title" data-day-title></h2>
-        <label class="field">
-          <span>Hours <em class="muted">(0 or empty removes them)</em></span>
-          <input class="input" type="number" name="hours" min="0" max="24" step="0.25" inputmode="decimal" />
-        </label>
+        <div class="field-row field-row--2">
+          <label class="field">
+            <span>Hours</span>
+            <input class="input" type="number" name="hours" min="0" max="24" step="1" inputmode="numeric" placeholder="0" />
+          </label>
+          <label class="field">
+            <span>Minutes</span>
+            <input class="input" type="number" name="minutes" min="0" max="59" step="1" inputmode="numeric" placeholder="0" />
+          </label>
+        </div>
+        <p class="muted dialog__hint">Leave both empty (or 0) to remove the hours for this day.</p>
         <label class="field">
           <span>Note <em class="muted">(optional)</em></span>
           <input class="input" name="note" maxlength={MAX_NOTE} placeholder="What did you work on?" />
