@@ -1362,6 +1362,28 @@ select.input {
   opacity: 0.6;
 }
 
+/* Live tracking */
+.timer-button {
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.timer-button[data-running='true'] {
+  color: var(--on-red);
+  background: var(--red);
+  animation: timer-pulse 2s ease-in-out infinite;
+}
+.block.block--live {
+  color: var(--fg);
+  background: repeating-linear-gradient(-45deg, var(--red-soft) 0 6px, transparent 6px 12px);
+  border: 1px solid var(--red);
+  border-bottom: 2px solid var(--red);
+  cursor: default;
+}
+@keyframes timer-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--red-soft); }
+  50% { box-shadow: 0 0 0 5px var(--red-soft); }
+}
+
 /* Save bar and dialogs */
 .save-bar {
   position: fixed;

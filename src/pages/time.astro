@@ -20,7 +20,8 @@ const MONTHS_TO = '2027-02';
       <dl class="stats timelog__stats" id="time-stats"></dl>
       <p class="timelog__hint" data-admin-only hidden>
         Click a day to log hours. In the week, drag on an empty spot to block out time, drag a block to move it or its
-        bottom edge to resize, and click it to add a note. Press <strong>Save</strong> to commit.
+        bottom edge to resize, and click it to add a note. Press <strong>Save</strong> to commit. Or press
+        <strong>Start tracking</strong> when you sit down: stopping it adds the block and saves it.
       </p>
     </header>
 
@@ -38,6 +39,7 @@ const MONTHS_TO = '2027-02';
           <h2 id="week-label" class="week-toolbar__label">Week</h2>
           <span class="week-toolbar__total" id="week-total"></span>
           <div class="week-toolbar__nav">
+            <button type="button" class="button button--small timer-button" id="timer-button" data-admin-only hidden>● Start tracking</button>
             <button type="button" class="button button--ghost button--small" id="add-block" data-admin-only hidden>+ Block</button>
             <button type="button" class="button button--ghost button--small" id="week-prev" aria-label="Previous week">‹</button>
             <button type="button" class="button button--ghost button--small" id="week-today">Today</button>

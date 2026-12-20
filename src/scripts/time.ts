@@ -7,6 +7,8 @@
  * to block out time, drag blocks to move them, drag their bottom edge to resize,
  * click one to edit it. Changes stay local until "Save", which commits the log.
  * Clicking a day in the month view logs a plain number of hours and saves at once.
+ * "Start tracking" runs a timer (kept in localStorage, so it survives a reload);
+ * stopping it adds the tracked time as a block and saves.
  */
 import {
   addDays,
@@ -252,6 +254,7 @@ export function initTimeLog(): void {
     });
     const body = h('div', { class: 'week__body', style: `height:${24 * hourPx}px; --hour:${hourPx}px` }, times, ...columns);
     weekGrid.replaceChildren(head, allDay, body);
+    renderLiveBlocks();
   }
 
   function blockElement(entry: TimeEntry, unsaved: boolean): HTMLElement {
@@ -476,6 +479,7 @@ export function initTimeLog(): void {
   weekGrid.addEventListener('pointerdown', (event) => {
     if (!editing || event.button !== 0) return;
     const target = event.target as HTMLElement;
+    if (target.closest('[data-live]')) return; // the running timer isn't a block yet
     const block = target.closest<HTMLElement>('.block');
     const col = target.closest<HTMLElement>('.week__col');
     if (!col) return;
@@ -562,6 +566,123 @@ export function initTimeLog(): void {
     }
   });
 
+  // ----- Live time tracking ----------------------------------------------------------
+
+  const TIMER_KEY = 'malis-time-tracking';
+  const timerButton = $<HTMLButtonElement>('#timer-button');
+  const baseTitle = document.title;
+  let timerStart: number | null = readTimer();
+  let ticker: number | undefined;
+
+  function readTimer(): number | null {
+    try {
+      const value = Number(localStorage.getItem(TIMER_KEY));
+      return value > 0 && value <= Date.now() ? value : null;
+    } catch {
+      return null;
+    }
+  }
+  function writeTimer(value: number | null): void {
+    try {
+      value ? localStorage.setItem(TIMER_KEY, String(value)) : localStorage.removeItem(TIMER_KEY);
+    } catch {}
+  }
+
+  /** A time range cut into one piece per day (blocks can't cross midnight), in whole minutes. */
+  function splitByDay(from: number, to: number): { date: string; start: number; end: number }[] {
+    const pieces = [];
+    const startDate = new Date(from);
+    const endDate = new Date(to);
+    const lastKey = toDateKey(endDate);
+    for (let day = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()); toDateKey(day) <= lastKey; day = addDays(day, 1)) {
+      const key = toDateKey(day);
+      const start = key === toDateKey(startDate) ? startDate.getHours() * 60 + startDate.getMinutes() : 0;
+      const end = key === lastKey ? endDate.getHours() * 60 + endDate.getMinutes() : DAY_MINUTES;
+      if (end > start) pieces.push({ date: key, start, end });
+    }
+    return pieces;
+  }
+
+  const elapsed = (ms: number) => {
+    const total = Math.floor(ms / 1000);
+    const hh = Math.floor(total / 3600);
+    const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+    const ss = String(total % 60).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  };
+
+  /** The running timer, drawn into the visible week. Redrawn every tick without touching the rest. */
+  function renderLiveBlocks(): void {
+    weekGrid.querySelectorAll('[data-live]').forEach((el) => el.remove());
+    if (!timerStart || !editing) return;
+    // Show at least a sliver so a timer that just started is visible.
+    for (const piece of splitByDay(timerStart, Math.max(Date.now(), timerStart + 60_000))) {
+      const col = weekGrid.querySelector<HTMLElement>(`.week__col[data-date="${piece.date}"]`);
+      if (!col) continue;
+      const el = h(
+        'div',
+        { class: 'block block--live', dataset: { live: '' }, 'aria-label': 'Tracking now' },
+        h('span', { class: 'block__time' }, `${fromMinutes(piece.start)}–now`),
+        h('span', { class: 'block__note' }, 'Tracking…'),
+      );
+      el.style.top = `${(piece.start / 60) * hourPx}px`;
+      el.style.height = `${(Math.max(piece.end - piece.start, SNAP) / 60) * hourPx}px`;
+      col.append(el);
+    }
+  }
+
+  function renderTimer(): void {
+    const running = timerStart !== null;
+    timerButton.dataset.running = running ? 'true' : 'false';
+    timerButton.textContent = running ? `■ Stop  ${elapsed(Date.now() - timerStart!)}` : '● Start tracking';
+    timerButton.setAttribute('aria-label', running ? 'Stop tracking and save' : 'Start tracking time');
+    document.title = running ? `● ${elapsed(Date.now() - timerStart!).slice(0, -3)} · ${baseTitle}` : baseTitle;
+  }
+
+  function syncTimer(): void {
+    clearInterval(ticker);
+    renderTimer();
+    renderLiveBlocks();
+    if (timerStart) {
+      let lastMinute = -1;
+      ticker = window.setInterval(() => {
+        renderTimer();
+        const minute = new Date().getMinutes();
+        if (minute !== lastMinute) {
+          lastMinute = minute;
+          renderLiveBlocks();
+        }
+      }, 1000);
+    }
+  }
+
+  timerButton.addEventListener('click', () => {
+    if (!editing) return;
+    if (!timerStart) {
+      timerStart = Date.now();
+      writeTimer(timerStart);
+      goToWeek(new Date()); // show where the block is growing
+      return syncTimer();
+    }
+
+    const pieces = splitByDay(timerStart, Date.now());
+    timerStart = null;
+    writeTimer(null);
+    syncTimer();
+    if (pieces.length === 0) return renderSaveBar('Tracked less than a minute, so nothing was logged.', 'info');
+    change(() => {
+      for (const piece of pieces) working.push({ id: newId(), date: piece.date, start: fromMinutes(piece.start), end: fromMinutes(piece.end) });
+    });
+    save();
+  });
+
+  // Started or stopped in another tab.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== TIMER_KEY) return;
+    timerStart = readTimer();
+    syncTimer();
+  });
+
   // ----- Start --------------------------------------------------------------------
 
   const compact = matchMedia('(max-width: 760px)');
@@ -588,6 +709,7 @@ export function initTimeLog(): void {
         sha = data.sha;
         editing = true;
         root.dataset.editing = '';
+        syncTimer();
         saveStatus.textContent = '';
         render();
       })
