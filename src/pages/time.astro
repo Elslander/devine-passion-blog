@@ -115,6 +115,46 @@ const MONTHS_TO = '2027-02';
         <p class="muted dialog__hint">Changes in the week are saved when you press Save.</p>
       </form>
     </dialog>
+    <dialog class="dialog" id="save-prompt" aria-labelledby="save-prompt-title">
+      <form method="dialog" class="form">
+        <p class="panel__label">New time block</p>
+        <h2 class="dialog__title" id="save-prompt-title">Save this time block?</h2>
+        <p class="dialog__summary" data-prompt-summary></p>
+        <label class="field">
+          <span>Note <em class="muted">(optional)</em></span>
+          <input class="input" name="note" maxlength={MAX_NOTE} placeholder="What did you work on?" />
+        </label>
+        <div class="form__actions">
+          <button class="button" value="save">Save</button>
+          <button class="button button--ghost" value="later">Not yet</button>
+          <button class="button button--ghost dialog__delete" value="discard">Discard</button>
+        </div>
+        <p class="muted dialog__hint">"Not yet" keeps the block in the week, unsaved, until you press Save.</p>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="timer-dialog" aria-labelledby="timer-dialog-title">
+      <form method="dialog" class="form">
+        <p class="panel__label">Tracking now</p>
+        <h2 class="dialog__title" id="timer-dialog-title" data-timer-title></h2>
+        <div class="field-row field-row--2">
+          <label class="field">
+            <span>Start</span>
+            <input class="input" type="time" name="start" required />
+          </label>
+          <label class="field">
+            <span>End</span>
+            <input class="input" value="Running…" disabled />
+          </label>
+        </div>
+        <p class="dialog__summary" data-timer-elapsed></p>
+        <div class="form__actions">
+          <button class="button" value="update">Update start</button>
+          <button class="button button--ghost" value="stop">Stop and log</button>
+          <button class="button button--ghost dialog__delete" value="discard" formnovalidate>Discard timer</button>
+        </div>
+      </form>
+    </dialog>
   </article>
 
   <script type="application/json" id="time-data" set:html={JSON.stringify(entries).replaceAll('<', '\\u003c')} />

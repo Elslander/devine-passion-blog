@@ -844,6 +844,10 @@ a.tag:hover {
   border-radius: 0;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+.input:disabled {
+  color: var(--muted);
+  border-color: var(--line-faint);
+}
 .input::placeholder {
   color: var(--muted);
 }
@@ -1377,7 +1381,6 @@ select.input {
   background: repeating-linear-gradient(-45deg, var(--red-soft) 0 6px, transparent 6px 12px);
   border: 1px solid var(--red);
   border-bottom: 2px solid var(--red);
-  cursor: default;
 }
 @keyframes timer-pulse {
   0%, 100% { box-shadow: 0 0 0 0 var(--red-soft); }
@@ -1420,6 +1423,20 @@ select.input {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: 1.5rem;
+}
+.dialog__summary {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  white-space: pre-line;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.dialog__summary:empty {
+  display: none;
+}
+.block.block--live {
+  cursor: pointer;
 }
 .dialog__hint {
   margin: 0;

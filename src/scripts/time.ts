@@ -8,7 +8,8 @@
  * click one to edit it. Changes stay local until "Save", which commits the log.
  * Clicking a day in the month view logs a plain number of hours and saves at once.
  * "Start tracking" runs a timer (kept in localStorage, so it survives a reload);
- * stopping it adds the tracked time as a block and saves.
+ * click the live block to change its start time. Every new block (drawn, added
+ * with "+ Block" or tracked) ends with the same "Save this time block?" prompt.
  */
 import {
   addDays,
@@ -452,7 +453,48 @@ export function initTimeLog(): void {
       working.push(entry);
     });
     if (entry.date < toDateKey(weekStart) || entry.date > toDateKey(addDays(weekStart, 6))) goToWeek(fromDateKey(entry.date));
+    if (!id) promptSave([entry.id]);
   });
+
+  // ----- "Save this time block?" -------------------------------------------------------
+
+  const savePrompt = $<HTMLDialogElement>('#save-prompt');
+  const savePromptForm = savePrompt.querySelector('form')!;
+  const savePromptNote = savePromptForm.elements.namedItem('note') as HTMLInputElement;
+  let promptIds: string[] = [];
+
+  /** Asks whether to commit the new block(s) now, keep them as a draft, or throw them away. */
+  function promptSave(ids: string[]): void {
+    // Let a dialog that is closing (it submitted this) finish first.
+    setTimeout(() => {
+      const entries = working.filter((e) => ids.includes(e.id));
+      if (entries.length === 0) return;
+      promptIds = ids;
+      const hours = entries.reduce((sum, e) => sum + entryHours(e), 0);
+      savePrompt.querySelector('[data-prompt-summary]')!.textContent = entries
+        .map((e) => `${longDate(fromDateKey(e.date))} · ${e.start}–${e.end}`)
+        .concat(entries.length > 1 ? [`${formatHours(hours)} in total`] : [`${formatHours(hours)}`])
+        .join('\n');
+      savePromptNote.value = entries[0].note ?? '';
+      savePrompt.showModal();
+      savePromptForm.querySelector<HTMLButtonElement>('[value="save"]')!.focus();
+    });
+  }
+
+  savePromptForm.addEventListener('submit', (event) => {
+    const action = (event.submitter as HTMLButtonElement | null)?.value ?? 'later';
+    const ids = promptIds;
+    const note = savePromptNote.value.trim();
+    if (action === 'discard') return change(() => (working = working.filter((e) => !ids.includes(e.id))));
+    change(() => {
+      for (const entry of working.filter((e) => ids.includes(e.id))) {
+        if (note) entry.note = note;
+        else delete entry.note;
+      }
+    });
+    if (action === 'save') save();
+  });
+  // Escape = "Not yet": the block stays, unsaved.
   field('end').addEventListener('input', () => field('end').setCustomValidity(''));
 
   // ----- Week view: drag to create, move and resize ---------------------------------
@@ -551,7 +593,9 @@ export function initTimeLog(): void {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       if (e.type === 'pointercancel') return preview.remove();
-      change(() => working.push({ id: newId(), date: col.dataset.date!, start: fromMinutes(range.start), end: fromMinutes(range.end) }));
+      const id = newId();
+      change(() => working.push({ id, date: col.dataset.date!, start: fromMinutes(range.start), end: fromMinutes(range.end) }));
+      promptSave([id]);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -620,8 +664,8 @@ export function initTimeLog(): void {
       const col = weekGrid.querySelector<HTMLElement>(`.week__col[data-date="${piece.date}"]`);
       if (!col) continue;
       const el = h(
-        'div',
-        { class: 'block block--live', dataset: { live: '' }, 'aria-label': 'Tracking now' },
+        'button',
+        { type: 'button', class: 'block block--live', dataset: { live: '' }, title: 'Tracking now: click to change the start time' },
         h('span', { class: 'block__time' }, `${fromMinutes(piece.start)}–now`),
         h('span', { class: 'block__note' }, 'Tracking…'),
       );
@@ -656,24 +700,80 @@ export function initTimeLog(): void {
     }
   }
 
-  timerButton.addEventListener('click', () => {
-    if (!editing) return;
-    if (!timerStart) {
-      timerStart = Date.now();
-      writeTimer(timerStart);
-      goToWeek(new Date()); // show where the block is growing
-      return syncTimer();
-    }
-
+  function stopTimer(): void {
+    if (!timerStart) return;
     const pieces = splitByDay(timerStart, Date.now());
     timerStart = null;
     writeTimer(null);
     syncTimer();
     if (pieces.length === 0) return renderSaveBar('Tracked less than a minute, so nothing was logged.', 'info');
+    const ids = pieces.map(() => newId());
     change(() => {
-      for (const piece of pieces) working.push({ id: newId(), date: piece.date, start: fromMinutes(piece.start), end: fromMinutes(piece.end) });
+      pieces.forEach((piece, i) => working.push({ id: ids[i], date: piece.date, start: fromMinutes(piece.start), end: fromMinutes(piece.end) }));
     });
-    save();
+    promptSave(ids);
+  }
+
+  timerButton.addEventListener('click', () => {
+    if (!editing) return;
+    if (timerStart) return stopTimer();
+    timerStart = Date.now();
+    writeTimer(timerStart);
+    goToWeek(new Date()); // show where the block is growing
+    syncTimer();
+  });
+
+  // Clicking the live block: change when the timer started, stop it, or throw it away.
+  const timerDialog = $<HTMLDialogElement>('#timer-dialog');
+  const timerForm = timerDialog.querySelector('form')!;
+  const timerStartInput = timerForm.elements.namedItem('start') as HTMLInputElement;
+  const timerElapsed = timerDialog.querySelector<HTMLElement>('[data-timer-elapsed]')!;
+  let dialogTicker: number | undefined;
+
+  function openTimerDialog(): void {
+    if (!timerStart) return;
+    const started = new Date(timerStart);
+    timerDialog.querySelector('[data-timer-title]')!.textContent = `Started ${longDate(started)}`;
+    timerStartInput.value = fromMinutes(started.getHours() * 60 + started.getMinutes());
+    timerStartInput.setCustomValidity('');
+    const tick = () => timerStart && (timerElapsed.textContent = `Running for ${elapsed(Date.now() - timerStart)}`);
+    tick();
+    clearInterval(dialogTicker);
+    dialogTicker = window.setInterval(tick, 1000);
+    timerDialog.showModal();
+  }
+  timerDialog.addEventListener('close', () => clearInterval(dialogTicker));
+  timerStartInput.addEventListener('input', () => timerStartInput.setCustomValidity(''));
+
+  weekGrid.addEventListener('click', (event) => {
+    if (editing && (event.target as HTMLElement).closest('[data-live]')) openTimerDialog();
+  });
+
+  timerForm.addEventListener('submit', (event) => {
+    const action = (event.submitter as HTMLButtonElement | null)?.value;
+    if (!timerStart) return;
+    if (action === 'discard') {
+      if (!confirm('Stop the timer without logging the time?')) return event.preventDefault();
+      timerStart = null;
+      writeTimer(null);
+      return syncTimer();
+    }
+    if (action !== 'update' && action !== 'stop') return;
+
+    // The new start is on the day the timer started.
+    const day = new Date(timerStart);
+    const [hh, mm] = timerStartInput.value.split(':').map(Number);
+    const newStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hh, mm).getTime();
+    if (!timerStartInput.value || newStart > Date.now()) {
+      event.preventDefault();
+      timerStartInput.setCustomValidity("The start can't be in the future.");
+      timerStartInput.reportValidity();
+      return;
+    }
+    timerStart = newStart;
+    writeTimer(timerStart);
+    syncTimer();
+    if (action === 'stop') stopTimer();
   });
 
   // Started or stopped in another tab.
