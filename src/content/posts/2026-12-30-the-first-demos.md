@@ -135,6 +135,14 @@ async fn speak_text (text: String) {
 }
 ```
 
+This command also had to be invoked from the frontend, this happens in a speak function that is called from the form event handler. It takes the result received from the `ask_malis` invoke and uses that as the text to convert to audio.
+
+```ts
+const speak = (text: string) => {
+    invoke("speak_text", { text: text });
+};
+```
+
 # Interface makeover
 
 I kept it simple for now, the input is still on the screen as I still need to add the speech-to-text feature as input. Besides that you see the stereotypical JARVIS inspired spinning circles with the name of the assistant.
